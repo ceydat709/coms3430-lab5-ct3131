@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pitch Set Theory – Lab 5</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:      #0a0a0a;
+  --glass:   rgba(255,255,255,0.05);
+  --border:  rgba(255,255,255,0.11);
+  --hover:   rgba(255,255,255,0.09);
+  --green:   #34d399;
+  --pink:    #f472b6;
+  --red:     #f87171;
+  --blue:    #60a5fa;
+  --text:    #e2e8f0;
+  --muted:   rgba(255,255,255,0.38);
+  --R:       16px;
+  --Rs:      10px;
+}
+
+body {
+  min-height: 100vh;
+  background: var(--bg);
+  font-family: 'Segoe UI', system-ui, Arial, sans-serif;
+  color: var(--text);
+  overflow-x: hidden;
+}
+
+.bg-layer {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(ellipse 60% 50% at 10% 10%, rgba(255,255,255,0.03) 0%, transparent 65%),
+    linear-gradient(170deg, #0f0f0f 0%, #0a0a0a 60%, #090d14 100%);
+}
+
+.page {
+  position: relative; z-index: 1;
+  max-width: 1120px; margin: 0 auto;
+  padding: 36px 22px 70px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+/* ── HEADER ── */
+.header {
+  grid-column: 1/-1; text-align: center; margin-bottom: 4px;
+}
+.header h1 {
+  font-size: clamp(1.7rem,4vw,2.6rem); font-weight: 800; letter-spacing:-.02em;
+  background: linear-gradient(120deg,#fff 0%,rgba(255,255,255,.7) 50%,#e2e8f0 100%);
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+}
+.header p { color:var(--muted); font-size:.78rem; margin-top:5px; letter-spacing:.13em; text-transform:uppercase; }
+
+.full  { grid-column: 1/-1; }
+.left  { grid-column: 1; }
+.right { grid-column: 2; }
+
+/* ── GLASS CARD ── */
+.card {
+  background: var(--glass);
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  border: 1px solid var(--border);
+  border-radius: var(--R);
+  padding: 22px 24px;
+  display: flex; flex-direction: column; gap: 14px;
+}
+.card-title {
+  font-size:.65rem; font-weight:700; letter-spacing:.18em;
+  text-transform:uppercase; color:var(--muted);
+  padding-bottom:10px; border-bottom:1px solid rgba(255,255,255,.07);
+}
+.divider { border:none; border-top:1px solid rgba(255,255,255,.07); }
+.label-sm { font-size:11px; color:var(--muted); }
+
+/* ── PITCH GRID ── */
+.pitch-grid { display:grid; grid-template-columns:repeat(12,1fr); gap:5px; }
+.pg-btn {
+  aspect-ratio:1; display:flex; flex-direction:column;
+  align-items:center; justify-content:center;
+  border-radius:8px; border:1px solid rgba(255,255,255,.10);
+  background:rgba(255,255,255,.04);
+  cursor:pointer; transition:all .16s;
+  font-family:inherit; color:var(--text);
+  padding:3px 2px; line-height:1.25;
+}
+.pg-btn .pg-note { font-size:clamp(8px,1.1vw,12px); font-weight:700; }
+.pg-btn .pg-num  { font-size:clamp(6px,.85vw,9px); color:var(--muted); }
+.pg-btn.black-key { background:rgba(0,0,0,.55); border-color:rgba(255,255,255,.08); }
+.pg-btn:hover    { background:rgba(255,255,255,.12); border-color:rgba(255,255,255,.35); transform:translateY(-2px); }
+.pg-btn.active   {
+  background:rgba(255,255,255,.18); border:1.5px solid rgba(255,255,255,.7);
+  box-shadow:0 0 12px rgba(255,255,255,.2); color:white;
+}
+.pg-btn.active .pg-num { color:rgba(255,255,255,.65); }
+
+.selected-banner {
+  background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.14);
+  border-radius:var(--Rs); padding:9px 13px;
+  font-size:13px; font-weight:600; color:rgba(255,255,255,.8); min-height:36px;
+}
+
+/* ── BUTTONS ── */
+button {
+  font-family:inherit; font-size:12.5px; font-weight:600;
+  border-radius:var(--Rs); border:1px solid var(--border);
+  background:var(--glass); color:var(--text);
+  padding:8px 16px; cursor:pointer; transition:all .2s ease; white-space:nowrap;
+}
+button:hover {
+  background:var(--hover); border-color:rgba(255,255,255,.25);
+  transform:translateY(-2px); box-shadow:0 5px 16px rgba(0,0,0,.5);
+}
+button:active { transform:translateY(0); box-shadow:none; }
+button.selected, button.active {
+  background:rgba(255,255,255,.14); border:1.5px solid rgba(255,255,255,.6);
+  box-shadow:0 0 12px rgba(255,255,255,.12);
+}
+.btn-w { background:rgba(255,255,255,.07); border-color:rgba(255,255,255,.25); }
+.btn-w:hover { background:rgba(255,255,255,.14); }
+.btn-g { background:rgba(52,211,153,.08); border-color:rgba(52,211,153,.35); color:#6ee7b7; }
+.btn-g:hover { background:rgba(52,211,153,.20); }
+.btn-r { background:rgba(248,113,113,.08); border-color:rgba(248,113,113,.35); color:#fca5a5; }
+.btn-r:hover { background:rgba(248,113,113,.20); }
+.btn-p { background:rgba(244,114,182,.08); border-color:rgba(244,114,182,.35); color:#f9a8d4; }
+.btn-p:hover { background:rgba(244,114,182,.20); }
+.btn-b { background:rgba(96,165,250,.08); border-color:rgba(96,165,250,.35); color:#93c5fd; }
+.btn-b:hover { background:rgba(96,165,250,.20); }
+.btn-big { font-size:14px; padding:11px 26px; }
+.btn-row { display:flex; flex-wrap:wrap; gap:7px; }
+
+/* ── SLIDERS ── */
+.slider-row { display:flex; align-items:center; gap:10px; }
+.slider-row label { font-size:11px; color:var(--muted); width:92px; flex-shrink:0; text-align:right; letter-spacing:.03em; }
+.sval { font-size:11.5px; color:rgba(255,255,255,.7); width:58px; flex-shrink:0; font-variant-numeric:tabular-nums; }
+.grid2 { display:grid; grid-template-columns:1fr 1fr; gap:14px 36px; }
+
+input[type=range] {
+  -webkit-appearance:none; appearance:none; flex:1; height:4px;
+  border-radius:999px; background:rgba(255,255,255,.10);
+  outline:none; cursor:pointer; border:none; padding:0;
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance:none; appearance:none;
+  width:16px; height:16px; border-radius:50%;
+  background:#fff; border:2px solid rgba(255,255,255,.3);
+  box-shadow:0 0 6px rgba(255,255,255,.25),0 2px 6px rgba(0,0,0,.5);
+  margin-top:-6px; cursor:pointer; transition:transform .15s,box-shadow .15s;
+}
+input[type=range]::-webkit-slider-thumb:hover { transform:scale(1.2); }
+input[type=range]::-webkit-slider-runnable-track { height:4px; border-radius:999px; }
+input[type=range]::-moz-range-thumb { width:16px; height:16px; border-radius:50%; background:#fff; border:2px solid rgba(255,255,255,.3); cursor:pointer; }
+input[type=range]::-moz-range-progress { height:4px; border-radius:999px; background:rgba(255,255,255,.45); }
+
+/* ── CHAIN ── */
+#chain-display {
+  display:flex; flex-wrap:wrap; align-items:center; gap:5px;
+  min-height:36px; background:rgba(0,0,0,.35);
+  border-radius:var(--Rs); padding:8px 10px; border:1px solid rgba(255,255,255,.06);
+}
+.op-tag {
+  background:rgba(52,211,153,.12); border:1px solid rgba(52,211,153,.35);
+  color:#6ee7b7; border-radius:7px; padding:4px 11px;
+  font-size:11px; font-weight:700; font-family:monospace;
+  cursor:pointer; transition:all .15s; user-select:none;
+}
+.op-tag:hover { background:rgba(248,113,113,.22); border-color:var(--red); color:#fca5a5; }
+.op-arrow { color:var(--muted); font-size:12px; padding:0 1px; }
+
+/* ── STEP CARDS (replaces flat pills) ── */
+#steps-wrap {
+  background:rgba(0,0,0,.25); border-radius:var(--Rs);
+  padding:12px; border:1px solid rgba(255,255,255,.06);
+  min-height:60px;
+}
+#steps-container { display:flex; flex-wrap:wrap; gap:8px; }
+
+.step-card {
+  background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.09);
+  border-radius:10px; padding:9px 12px; min-width:110px;
+  transition:all .15s; flex-shrink:0;
+}
+.step-card.lit {
+  background:rgba(255,255,255,.14); border-color:rgba(255,255,255,.5);
+  box-shadow:0 0 12px rgba(255,255,255,.15);
+}
+.step-card.sec-b   { border-color:rgba(52,211,153,.25); }
+.step-card.sec-b.lit { background:rgba(52,211,153,.12); border-color:rgba(52,211,153,.55); }
+.step-card.sec-ap  { border-color:rgba(244,114,182,.25); }
+.step-card.sec-ap.lit { background:rgba(244,114,182,.12); border-color:rgba(244,114,182,.55); }
+
+.step-lbl   { font-size:10.5px; font-weight:700; color:var(--muted); margin-bottom:4px; }
+.step-notes { font-size:12px; font-weight:600; color:var(--text); }
+.step-midi  { font-size:10px; color:var(--muted); margin-top:3px; font-family:monospace; }
+
+/* ── CONVERTER RESULT ── */
+.result-box {
+  background:rgba(0,0,0,.3); border:1px solid rgba(255,255,255,.07);
+  border-radius:var(--Rs); padding:10px 13px;
+  font-size:12px; color:var(--text); line-height:1.8; font-family:monospace;
+}
+.result-box b { color:var(--muted); }
+
+/* ── CHIPS ── */
+.chips { display:flex; flex-wrap:wrap; gap:7px; }
+.chip {
+  background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.08);
+  border-radius:8px; padding:5px 11px; font-size:11px; color:var(--muted);
+}
+.chip strong { color:var(--text); }
+
+/* ── PRESETS ── */
+.presets-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
+
+/* ── CANVAS ── */
+#visualizer { width:100%; height:64px; border-radius:var(--Rs); background:rgba(0,0,0,.4); display:block; }
+#pitch-clock { display:block; margin:0 auto; }
+#matrix-canvas { display:block; margin:0 auto; border-radius:var(--Rs); background:rgba(0,0,0,.3); }
+
+/* ── ABA BAR ── */
+.aba-bar { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+.aba-section {
+  display:flex; align-items:center; gap:5px; padding:6px 14px; border-radius:9px;
+  font-size:12px; font-weight:700; border:1px solid rgba(255,255,255,.08);
+  background:rgba(255,255,255,.04); color:var(--muted); transition:all .2s;
+}
+.aba-section .slabel { font-size:15px; font-weight:800; }
+.aba-section .sdesc  { font-size:10px; font-weight:400; opacity:.7; }
+.aba-section.active-a  { background:rgba(255,255,255,.12); border-color:rgba(255,255,255,.5); color:white; }
+.aba-section.active-b  { background:rgba(52,211,153,.15); border-color:rgba(52,211,153,.45); color:#6ee7b7; }
+.aba-section.active-ap { background:rgba(244,114,182,.15); border-color:rgba(244,114,182,.45); color:#f9a8d4; }
+.aba-arrow { color:var(--muted); font-size:13px; }
+
+/* ── FORM ── */
+select, input[type=text], input[type=number] {
+  background:rgba(255,255,255,.06); border:1px solid var(--border);
+  border-radius:var(--Rs); color:var(--text); font-family:inherit;
+  font-size:12.5px; padding:7px 11px; outline:none; transition:border .2s;
+}
+select { cursor:pointer; }
+select:focus, input:focus { border-color:rgba(255,255,255,.4); }
+select option { background:#111; }
+input[type=text] { width:100%; }
+
+#status { font-size:11.5px; color:var(--muted); font-style:italic; min-height:16px; }
+#preview-result { font-size:12px; color:rgba(255,255,255,.7); font-family:monospace; flex:1; }
+
+@media (max-width:740px) {
+  .page { grid-template-columns:1fr; }
+  .left,.right { grid-column:1; }
+  .pitch-grid { grid-template-columns:repeat(6,1fr); }
+  .grid2 { grid-template-columns:1fr; }
+  .presets-grid { grid-template-columns:1fr 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="bg-layer"></div>
+<div class="page">
+
+  <!-- HEADER -->
+  <div class="header full">
+    <h1>Pitch Set Theory</h1>
+    <p>Lab 5 &nbsp;·&nbsp; Ceyda Topcu (ct3131)</p>
+  </div>
+
+  <!-- ══ LEFT: PITCH CLASS SET ══ -->
+  <div class="card left">
+    <div class="card-title">1 Pitch Class Set — Select pitches on the grid or enter numbers (0–11)</div>
+
+    <div class="pitch-grid" id="pitch-grid"></div>
+
+    <div class="selected-banner" id="selected-banner">Selected: { }</div>
+
+    <div style="display:flex;gap:7px;align-items:center;">
+      <input type="text" id="manual-input" placeholder="Enter a pitch class set: 0, 2, 4, 5">
+      <button class="btn-w" id="btn-load-manual">Load</button>
+      <button class="btn-r" id="btn-clear">Clear</button>
+    </div>
+
+    <div class="chips">
+      <div class="chip">Cardinality: <strong id="info-card">—</strong></div>
+      <div class="chip">Normal form: <strong id="info-normal">—</strong></div>
+      <div class="chip">IC vector: <strong id="info-icv">—</strong></div>
+    </div>
+
+    <hr class="divider">
+
+    <div class="label-sm" style="margin-bottom:4px;">Example pitch class sets:</div>
+    <div class="presets-grid">
+      <button class="preset-btn" data-set="0,2,4,5">{0,2,4,5} — C D E F</button>
+      <button class="preset-btn" data-set="0,4,7">{0,4,7} — Major Triad</button>
+      <button class="preset-btn" data-set="0,3,7">{0,3,7} — Minor Triad</button>
+      <button class="preset-btn" data-set="0,3,6,9">{0,3,6,9} — Dim7</button>
+      <button class="preset-btn" data-set="0,4,7,11">{0,4,7,11} — Maj7</button>
+      <button class="preset-btn" data-set="0,1,7,8">{0,1,7,8} — Symmetrical</button>
+      <button class="preset-btn" data-set="0,2,4,6,8,10">{0,2,4,6,8,10} — Whole Tone</button>
+      <button class="preset-btn" data-set="0,1,4,6">{0,1,4,6} — All-Interval Tet.</button>
+      <button class="preset-btn" data-set="0,2,3,5,7,8,11">{0,2,3,5,7,8,11} — Diatonic</button>
+    </div>
+  </div>
+
+  <!-- ══ RIGHT: PITCH CLASS CONVERTER + CLOCK ══ -->
+  <div class="card right">
+    <div class="card-title">2 Pitch Class Clock &amp; Converter</div>
+
+    <canvas id="pitch-clock" width="220" height="220"></canvas>
+
+    <hr class="divider">
+
+    <!-- Pitch Class Converter (prof's feature) -->
+    <div>
+      <div class="label-sm" style="margin-bottom:7px;">Pitch Class Converter — Enter Number (0–11):</div>
+      <div style="display:flex;gap:7px;align-items:center;">
+        <input type="number" id="converter-input" min="0" max="11" value="8" style="width:80px;">
+        <button class="btn-w" id="btn-convert">Convert to Note</button>
+      </div>
+      <div class="result-box" id="converter-result" style="margin-top:8px;">
+        <b>Number:</b> — &nbsp; <b>Note Name:</b> — &nbsp; <b>Pitch Class:</b> —<br>
+        <b>Octave Classes:</b> …
+      </div>
+    </div>
+
+    <hr class="divider">
+
+    <!-- Single op preview -->
+    <div>
+      <div class="label-sm" style="margin-bottom:7px;">Preview a single operation (does not modify your set):</div>
+      <div class="btn-row" style="margin-bottom:9px;">
+        <button class="btn-w" id="preview-t">Transpose T<sub>n</sub></button>
+        <button class="btn-p" id="preview-i">Inversion T<sub>n</sub>I</button>
+        <button class="btn-g" id="preview-r">Retrograde R</button>
+        <button class="btn-p" id="preview-ri">Retrograde-Inv T<sub>n</sub>RI</button>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <label style="font-size:12px;color:var(--muted);">n =</label>
+        <input type="number" id="n-value" value="2" min="0" max="11" style="width:64px;">
+        <div id="preview-result"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ TONE MATRIX (full width) ══ -->
+  <div class="card full">
+    <div class="card-title">Tone Matrix — P: read left→right &nbsp;|&nbsp; R: right→left &nbsp;|&nbsp; I: top→bottom &nbsp;|&nbsp; RI: bottom→top</div>
+    <canvas id="matrix-canvas" width="1060" height="200" style="width:100%;height:auto;"></canvas>
+  </div>
+
+  <!-- ══ CHAIN BUILDER (full) ══ -->
+  <div class="card full">
+    <div class="card-title">3 Transformation Chain — Operations on the Pitch Class Set</div>
+
+    <!-- Load examples (prof's feature) -->
+    <div>
+      <div class="label-sm" style="margin-bottom:6px;">🎵 Load Example Composition from the Haskell PitchSetTheory repository:</div>
+      <div class="btn-row">
+        <button class="btn-w load-example" data-piece="1">Load Piece 1 {0,2,4,5}</button>
+        <button class="btn-w load-example" data-piece="2">Load Piece 2 {0,4,7}</button>
+        <button class="btn-w load-example" data-piece="3">Load Piece 3 {0,1,7,8}</button>
+      </div>
+    </div>
+
+    <hr class="divider">
+
+    <div style="display:flex;gap:22px;flex-wrap:wrap;align-items:flex-start;">
+      <div style="flex:1;min-width:250px;">
+        <div class="label-sm" style="margin-bottom:7px;">Add operations — the piece is created by applying these transformations to the pitch class set:</div>
+        <div class="btn-row" style="margin-bottom:9px;">
+          <button class="btn-w" data-op="T">+ Transpose T<sub>n</sub></button>
+          <button class="btn-p" data-op="I">+ Inversion T<sub>n</sub>I</button>
+          <button class="btn-g" data-op="R">+ Retrograde R</button>
+          <button class="btn-p" data-op="RI">+ Retrograde-Inv T<sub>n</sub>RI</button>
+          <button              data-op="RAND">+ Random Op</button>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <label style="font-size:12px;color:var(--muted);">Transposition level n (0–11):</label>
+          <input type="number" id="chain-n" value="2" min="0" max="11" style="width:58px;">
+          <label style="font-size:12px;color:var(--muted);">Repeat:</label>
+          <input type="number" id="chain-repeat" value="1" min="1" max="8" style="width:52px;">
+          <button class="btn-r" id="btn-clear-chain" style="font-size:11px;padding:6px 12px;">Clear Chain</button>
+        </div>
+      </div>
+      <div style="flex:2;min-width:260px;">
+        <div class="label-sm" style="margin-bottom:7px;">Transformation history — click any op to remove it:</div>
+        <div id="chain-display">
+          <span style="color:var(--muted);font-size:12px;font-style:italic;">add operations above…</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ SETTINGS (full) ══ -->
+  <div class="card full">
+    <div class="card-title">4 Composition &amp; Playback Settings</div>
+    <div class="grid2">
+      <div class="slider-row">
+        <label>Iterations</label>
+        <input type="range" id="iterations" min="2" max="40" step="1" value="10">
+        <span class="sval" id="iterations-val">10</span>
+      </div>
+      <div class="slider-row">
+        <label>Tempo</label>
+        <input type="range" id="tempo" min="40" max="240" step="1" value="120">
+        <span class="sval" id="tempo-val">120 BPM</span>
+      </div>
+      <div>
+        <div class="label-sm" style="margin-bottom:4px;">Base Octave Offset (0–127) — 60 = middle C, MIDI range:</div>
+        <input type="number" id="base-midi" min="0" max="127" value="60">
+      </div>
+      <div class="slider-row">
+        <label>Octave Spread</label>
+        <input type="range" id="oct-spread" min="0" max="3" step="1" value="1">
+        <span class="sval" id="oct-spread-val">±1</span>
+      </div>
+      <div class="slider-row">
+        <label>Note Gate</label>
+        <input type="range" id="note-len" min="0.2" max="1.0" step="0.05" value="0.85">
+        <span class="sval" id="note-len-val">0.85</span>
+      </div>
+      <div class="slider-row">
+        <label>Reverb Mix</label>
+        <input type="range" id="reverb-mix" min="0" max="1" step="0.01" value="0.35">
+        <span class="sval" id="reverb-mix-val">35%</span>
+      </div>
+      <div class="slider-row">
+        <label>Attack</label>
+        <input type="range" id="adsr-a" min="0.005" max="0.5" step="0.005" value="0.02">
+        <span class="sval" id="adsr-a-val">0.020 s</span>
+      </div>
+      <div class="slider-row">
+        <label>Release</label>
+        <input type="range" id="adsr-r" min="0.05" max="2.0" step="0.05" value="0.3">
+        <span class="sval" id="adsr-r-val">0.30 s</span>
+      </div>
+      <div class="slider-row">
+        <label>Waveform</label>
+        <select id="waveform" style="flex:1;">
+          <option value="sine">Sine</option>
+          <option value="triangle">Triangle</option>
+          <option value="sawtooth">Sawtooth</option>
+          <option value="square">Square</option>
+        </select>
+        <span class="sval"></span>
+      </div>
+      <div class="slider-row">
+        <label>Play Mode</label>
+        <select id="play-mode" style="flex:1;">
+          <option value="linear">Linear (once)</option>
+          <option value="loop">Loop</option>
+          <option value="layered">Layered (+P5 voice)</option>
+        </select>
+        <span class="sval"></span>
+      </div>
+      <div class="slider-row">
+        <label>Form</label>
+        <select id="form-mode" style="flex:1;">
+          <option value="through" selected>Through-composed</option>
+          <option value="aba">A – B – A′ Ternary</option>
+        </select>
+        <span class="sval"></span>
+      </div>
+      <div style="display:flex;gap:0;flex-direction:column;gap:10px;">
+        <div class="slider-row" id="row-iters-a">
+          <label>A iterations</label>
+          <input type="range" id="iters-a" min="2" max="20" step="1" value="6">
+          <span class="sval" id="iters-a-val">6</span>
+        </div>
+        <div class="slider-row" id="row-iters-b">
+          <label>B iterations</label>
+          <input type="range" id="iters-b" min="2" max="20" step="1" value="4">
+          <span class="sval" id="iters-b-val">4</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ GENERATE + PLAY (full) ══ -->
+  <div class="card full">
+    <div class="card-title">5 Generate &amp; Play</div>
+
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+      <button class="btn-w btn-big" id="btn-generate">Generate Composition</button>
+      <button class="btn-g btn-big" id="btn-play">▶ Play</button>
+      <button class="btn-r btn-big" id="btn-stop">■ Stop</button>
+      <button class="btn-b btn-big" id="btn-midi">⬇ Export MIDI</button>
+      <div id="status" style="flex:1;margin-left:6px;"></div>
+    </div>
+
+    <canvas id="visualizer"></canvas>
+
+    <!-- ABA bar -->
+    <div id="aba-bar-wrap" style="display:none;">
+      <div class="label-sm" style="margin-bottom:6px;">Ternary form — A (prime), B (T₆I inversion), A′ (prime + T₅):</div>
+      <div class="aba-bar">
+        <div class="aba-section" id="sec-a"><span class="slabel">A</span><div><div>Prime (P)</div><div class="sdesc">transpose ops</div></div></div>
+        <span class="aba-arrow">▶</span>
+        <div class="aba-section" id="sec-b"><span class="slabel">B</span><div><div>T₆I — Inversion</div><div class="sdesc">retrograde ops</div></div></div>
+        <span class="aba-arrow">▶</span>
+        <div class="aba-section" id="sec-ap"><span class="slabel">A′</span><div><div>Prime + T₅</div><div class="sdesc">varied return</div></div></div>
+      </div>
+    </div>
+
+    <!-- Step cards (replaces flat pills — prof's feature) -->
+    <div>
+      <div class="label-sm" style="margin-bottom:6px;">
+        Generated Pitch Sequence — Composition Phrases (will highlight during playback)
+        <span id="seq-label" style="color:rgba(255,255,255,.6);font-weight:700;margin-left:6px;"></span>
+      </div>
+      <div id="steps-wrap">
+        <div id="steps-container">
+          <span style="color:var(--muted);font-size:12px;font-style:italic;">generate a composition above…</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+<script src="main.js"></script>
+
+<!-- ══════════════════════════════════════════════════════
+     BLOG POST — Part III
+══════════════════════════════════════════════════════ -->
+<div style="
+  position:relative; z-index:1;
+  max-width: 740px; margin: 0 auto;
+  padding: 0 22px 80px;
+  font-family: 'Segoe UI', system-ui, Arial, sans-serif;
+  color: #e2e8f0;
+">
+
+  <hr style="border:none;border-top:1px solid rgba(255,255,255,0.08);margin:0 0 52px;">
+
+  <!-- blog header -->
+  <div style="margin-bottom:36px;">
+    <h2 style="font-size:clamp(1.5rem,4vw,2.1rem);font-weight:800;letter-spacing:-.02em;
+      background:linear-gradient(120deg,#fff 0%,rgba(255,255,255,.7) 100%);
+      -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+      line-height:1.2;margin-bottom:12px;">
+      Building a Pitch Set Theory Composer!
+    </h2>
+  </div>
+
+  <!-- body -->
+  <div style="font-size:15px;line-height:1.82;color:rgba(255,255,255,0.8);">
+
+    <p>
+      For this lab I built a pitch set theory composition tool in the browser using the WebAudio API. The idea was to take the operations we covered in class, transpose, invert, and retrograde, and turn them into something you can actually hear and interact with rather than just read about. This post covers what I built, some of the technical decisions that came up, and what I noticed along the way that was not obvious from the lecture alone.    </p>
+
+    <h3 style="font-size:1.05rem;font-weight:700;color:#fff;margin:32px 0 12px;">Implementation</h3>
+
+    <p>
+      The three core operations are genuinely simple in code. Transposition is modular addition: add n to every pitch class and wrap at 12. Inversion is modular subtraction. Retrograde is array reversal. The professor's Haskell library defines these as <code style="background:rgba(255,255,255,0.07);border-radius:4px;padding:2px 6px;font-size:13px;">t n set</code> which maps <code style="background:rgba(255,255,255,0.07);border-radius:4px;padding:2px 6px;font-size:13px;">(+n) mod 12</code> over the set, and <code style="background:rgba(255,255,255,0.07);border-radius:4px;padding:2px 6px;font-size:13px;">ti n set</code> which maps <code style="background:rgba(255,255,255,0.07);border-radius:4px;padding:2px 6px;font-size:13px;">(n-) mod 12</code>. Translating these to JavaScript was straightforward. What was less obvious from class is that real compositions interleave transpositions and inversions at many different levels rather than repeating one operation. Looking at the example pieces in Main.hs made that clear: T3, then T6I, then T4, then T11I. The pitch class set is not just a collection of notes. It is the source material the whole piece is built from.
+    </p>
+
+    <p>
+      This connects to what the lecture covered about the Dihedral-12 group: transposition is a rotation on the pitch clock, inversion is a flip, and because the operations form a proper group, any composition of them stays inside the 12-tone universe. Implementing that made the closure property feel real in a way that just reading about it had not.
+    </p>
+
+    <h3 style="font-size:1.05rem;font-weight:700;color:#fff;margin:32px 0 12px;">A-B-A Prime Form</h3>
+
+    <p>
+      The slides opened with Luigi Dallapiccola's <em>Quaderno musicale di Annalibera</em>, a collection of eleven piano miniatures all derived from the same twelve-tone row. What struck me was that Dallapiccola did not just apply operations and concatenate the results into one stream. Each movement has its own character. The tone matrix on the slides makes this visible: you can read the prime row left to right, the retrograde right to left, the inversion top to bottom, and the retrograde-inversion bottom to top. Four distinct characters from one source.
+    </p>
+
+    <p>
+      That is what pushed me toward implementing A-B-A prime form. I worked with Claude to help build this out. Section A uses the prime set with transpose-heavy operations. Section B takes the inversion of the set at the tritone (T6I), which gives the most harmonic contrast since the tritone sits directly opposite on the pitch clock. Section A prime returns to the prime set shifted up a perfect fourth (T5), so the return feels like an arrival rather than exact repetition. It is a small version of what Dallapiccola was doing across eleven movements, compressed into three sections from a handful of pitch class numbers.
+    </p>
+
+    <h3 style="font-size:1.05rem;font-weight:700;color:#fff;margin:32px 0 12px;">Audio Scheduling and MIDI Export</h3>
+
+    <p>
+      On the WebAudio side, <code style="background:rgba(255,255,255,0.07);border-radius:4px;padding:2px 6px;font-size:13px;">setTimeout</code> is not sample-accurate. It drifts and gets throttled by the main thread. The WebAudio clock runs on the audio thread and is stable. I used <code style="background:rgba(255,255,255,0.07);border-radius:4px;padding:2px 6px;font-size:13px;">setTimeout</code> for UI updates like highlighting step cards, and <code style="background:rgba(255,255,255,0.07);border-radius:4px;padding:2px 6px;font-size:13px;">audioCtx.currentTime</code> offsets inside each callback to schedule the actual oscillator start and stop. For a static composition tool this worked fine.
+    </p>
+
+    <p>
+      The MIDI export was more involved. A standard MIDI file is a binary format with events encoded as delta times in variable-length quantity format. Writing the VLQ encoder from scratch meant implementing MIDI's compression scheme where values under 128 fit in one byte and larger values split across multiple bytes with continuation bits. The interesting part was encoding the section structure: section B switches to program 48 (strings) mid-file while sections A and A prime use program 0 (piano). That structure only exists because the transformation chain creates it. The math and the exported file end up being the same thing.
+    </p>
+
+    <h3 style="font-size:1.05rem;font-weight:700;color:#fff;margin:32px 0 12px;">What I Noticed</h3>
+
+    <p>
+      The lecture says that 12-tone composition avoids emphasis on any particular pitch or key area. Programming the system made me realize this is more of a tendency than a guarantee. Small sets with strong interval profiles, like {0, 1, 7, 8}, sound recognizable no matter what operations you apply because the interval class vector is what the ear latches onto, not the specific pitch level. The IC vector is more perceptually stable than the pitches themselves. I also did not expect how different the same set sounds depending on which operation you use. Apply T6I to {0, 4, 7} and it immediately loses its tonal center. Add retrograde and the phrase sounds like it is moving backwards. The operations have a real perceptual character that you only notice by actually hearing the output.
+    </p>
+
+    <h3 style="font-size:1.05rem;font-weight:700;color:#fff;margin:32px 0 12px;">Try It</h3>
+
+    <p>
+      Select a pitch class set using the grid above. Try {0, 1, 7, 8} for something symmetrical, or {0, 4, 7} for something that sounds almost tonal regardless of what you do to it. Build a transformation chain, set the form to A-B-A prime, and hit Generate. Then export the MIDI and open it in a DAW. The composition is fully determined by the pitch set and the operations you chose. The math is the music.
+    </p>
+
+  </div>
+</div>
+
+</body>
+</html>
